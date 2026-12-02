@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Inquilino: uma imobiliária = um site (domínio próprio).
+model Agency {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  domain      String?  @unique
+  tagline     String   @default("")
+  description String   @default("")
+  phone       String   @default("")
+  email       String   @default("")
+  whatsapp    String   @default("")
+  address     String   @default("")
+  logoUrl     String   @default("")
+  primary     String   @default("#08080D") // cor de ação (ink)
+  accent      String   @default("#D4FF3F") // assinatura (volt)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users      User[]
+  properties Property[]
+  leads      Lead[]
+  auditLogs  AuditLog[]
+
+  @@index([active])
+}
+
+model User {
+  id              String   @id @default(cuid())
+  agencyId        String?
+  agency          Agency?  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            String   @default("MASTER") // MASTER (dono) | USER (corretor)
+  isPlatformAdmin Boolean  @default(false) // dono da plataforma (/plataforma)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  auditLogs AuditLog[]
+
+  @@index([agencyId])
+  @@index([isPlatformAdmin])
+}
+
+/// Imóvel: sempre pertence a uma imobiliária (isolamento por agencyId).
+model Property {
+  id           String   @id @default(cuid())
+  agencyId     String
+  agency       Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  title        String
+  slug         String
+  purpose      String   @default("SALE") // SALE | RENT
+  type         String   @default("APARTMENT") // APARTMENT | HOUSE | ROOM | COMMERCIAL | LAND
+  status       String   @default("PUBLISHED") // PUBLISHED | DRAFT
+  price        Int      @default(0) // centavos
+  condoFee     Int      @default(0) // centavos
+  iptu         Int      @default(0) // centavos por ano
+  bedrooms     Int      @default(0)
+  bathrooms    Int      @default(0)
+  parking      Int      @default(0)
+  area         Float    @default(0) // m²
+  city         String
+  neighborhood String   @default("")
+  address      String   @default("")
+  description  String   @default("")
+  coverUrl     String   @default("")
+  images       String   @default("[]") // JSON: string[] de URLs
+  featured     Boolean  @default(false)
+  views        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  leads Lead[]
+
+  @@unique([agencyId, slug])
+  @@index([agencyId, purpose, status])
+  @@index([agencyId, city])
+}
+
+/// Contato recebido pelo site público de cada imobiliária.
+model Lead {
+  id         String   @id @default(cuid())
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  name       String
+  email      String
+  phone      String   @default("")
+  message    String
+  status     String   @default("NOVO") // NOVO | EM_CONTATO | FECHADO | DESCARTADO
+  createdAt  DateTime @default(now())
+
+  @@index([agencyId, createdAt])
+  @@index([agencyId, status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  agencyId  String?
+  agency    Agency?  @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([agencyId, createdAt])
+}
