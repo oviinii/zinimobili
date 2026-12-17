@@ -31,12 +31,14 @@ Node 20+.
 cp .env.example .env        # o .env real não é versionado; ajuste JWT_SECRET e senhas
 npm install
 npm run prisma:generate
-npm run prisma:push
+npm run prisma:migrate
 npm run db:seed
 npm run dev
 ```
 
 Abra http://localhost:3000.
+
+> Banco já existente (criado com `prisma push`)? Marque a migration inicial como aplicada uma única vez: `npx prisma migrate resolve --applied 0_init`.
 
 ### Acessos do seed
 
@@ -95,7 +97,9 @@ npm run build          # prisma generate + next build
 npm start              # produção (PORT opcional)
 npm run typecheck      # tsc --noEmit
 npm run verify         # typecheck
-npm run prisma:push    # sincroniza schema (não há migrations)
+npm run prisma:migrate # cria/aplica migrations (prisma migrate dev)
+npm run prisma:deploy  # aplica migrations existentes (produção/CI)
+npm run prisma:push    # legado: sincroniza schema direto, sem histórico
 npm run db:seed        # recria/atualiza dados demo
 ```
 
